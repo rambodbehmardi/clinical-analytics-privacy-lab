@@ -1,0 +1,14 @@
+version: 2
+
+models:
+  - name: public_procedure_counts
+    description: Privacy-safe synthetic procedure counts at the documented cell grain.
+    columns:
+      - name: cell_key
+        tests: [not_null, unique]
+      - name: suppressed
+        tests:
+          - accepted_values:
+              values: [0, 1]
+      - name: k_threshold
+        tests: [not_null]

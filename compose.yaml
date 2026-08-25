@@ -1,0 +1,84 @@
+services:
+  mongo:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_DATABASE: synthetic_clinical
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - mongo-data:/data/db
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: synthetic_clinical
+      POSTGRES_USER: synthetic_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before starting the stack}
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U synthetic_user -d synthetic_clinical"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    environment:
+      CLICKHOUSE_DB: analytics
+      CLICKHOUSE_USER: synthetic_user
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD before starting the stack}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user \"$$CLICKHOUSE_USER\" --password \"$$CLICKHOUSE_PASSWORD\" --query 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+
+  dagster:
+    build:
+      context: .
+      dockerfile: optional_stack/Dockerfile
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DATABASE: synthetic_clinical
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DATABASE: synthetic_clinical
+      POSTGRES_USER: synthetic_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before starting the stack}
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: "8123"
+      CLICKHOUSE_DATABASE: analytics
+      CLICKHOUSE_USER: synthetic_user
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD before starting the stack}
+      SYNTHETIC_PATIENT_COUNT: "240"
+      SYNTHETIC_SEED: "2026"
+      K_THRESHOLD: "5"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    command: ["dagster", "dev", "-f", "optional_stack/dagster_defs.py", "-h", "0.0.0.0", "-p", "3000"]
+
+volumes:
+  mongo-data:
+  postgres-data:
+  clickhouse-data:

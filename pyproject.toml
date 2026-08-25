@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clinical-analytics-privacy-lab"
+version = "0.1.0"
+description = "Synthetic clinical analytics pipeline with data-quality gates and k-anonymity suppression"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Rambod Behmardi Kalantari" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0,<9.0",
+]
+orchestration = [
+  "clickhouse-connect>=0.8,<1.0",
+  "dagster>=1.8,<2.0",
+  "dagster-webserver>=1.8,<2.0",
+  "dbt-postgres>=1.8,<2.0",
+  "psycopg[binary]>=3.2,<4.0",
+  "pymongo>=4.8,<5.0",
+]
+
+[project.scripts]
+clinical-privacy-lab = "clinical_privacy_lab.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["clinical_privacy_lab"]

@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: patients
+        columns:
+          - name: patient_id
+            tests: [not_null, unique]
+          - name: centre_id
+            tests: [not_null]
+      - name: procedures
+        columns:
+          - name: procedure_id
+            tests: [not_null, unique]
+          - name: patient_id
+            tests:
+              - not_null
+              - relationships:
+                  to: source('raw', 'patients')
+                  field: patient_id

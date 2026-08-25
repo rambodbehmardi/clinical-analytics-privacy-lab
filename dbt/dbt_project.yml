@@ -1,0 +1,19 @@
+name: clinical_privacy_lab
+version: "1.0.0"
+config-version: 2
+
+profile: clinical_privacy_lab
+
+model-paths: ["models"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  clinical_privacy_lab:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: analytics
+      +materialized: table
